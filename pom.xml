@@ -22,7 +22,7 @@
     <parent>
         <artifactId>connector-parent</artifactId>
         <groupId>com.evolveum.polygon</groupId>
-        <version>1.5.3.0-SNAPSHOT</version>
+        <version>1.5.3.0</version>
     </parent>
 
     <groupId>com.evolveum.polygon</groupId>
@@ -76,14 +76,15 @@
     </build>
 
     <dependencies>
-        <!-- first please install jco to local maven repository, for example:
-            mvn install:install-file -Dfile="pathTo\sapjco3-NTAMD64-3.1.12\sapjco3.jar" -DgroupId=com.sap.conn.jco -DartifactId=sapjco -Dversion=3.1.12 -Dpackaging=jar
+        <!-- SAP JCo is not on Maven Central and must not be bundled (midPoint provides it at runtime),
+             so install it into the local Maven repository once, for example:
+            mvn install:install-file -Dfile="pathTo\sapjco3-NTAMD64-3.1.13\sapjco3.jar" -DgroupId=com.sap.conn.jco -DartifactId=sapjco -Dversion=3.1.13 -Dpackaging=jar
         -->
         <dependency>
             <groupId>com.sap.conn.jco</groupId>
             <artifactId>sapjco</artifactId>
             <scope>provided</scope>
-            <version>3.1.12</version>
+            <version>3.1.13</version>
         </dependency>
     </dependencies>
 </project>
