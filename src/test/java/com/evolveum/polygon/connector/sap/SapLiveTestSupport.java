@@ -20,8 +20,7 @@ import com.sap.conn.jco.JCoException;
 import org.identityconnectors.common.logging.Log;
 
 /**
- * Shared helpers for the live tests that talk to a real SAP system directly (everything except the
- * midPoint-mediated {@link SapResourceLiveTest}, which has its own REST-based reachability probe).
+ * Shared helpers for the live tests that talk to a real SAP system directly.
  * <p>
  * The live tests only run when a {@code test.properties} is present <em>and</em> the SAP system it points
  * at is actually reachable. The presence of {@code test.properties} alone does not imply SAP is up, so this

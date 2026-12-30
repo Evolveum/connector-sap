@@ -21,29 +21,25 @@ import org.identityconnectors.framework.common.objects.ConnectorObject;
 import org.identityconnectors.framework.common.objects.ObjectClass;
 import org.identityconnectors.framework.common.objects.OperationOptionsBuilder;
 import org.identityconnectors.framework.common.objects.Schema;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
+import org.testng.SkipException;
+import org.testng.annotations.BeforeClass;
+import org.testng.annotations.DataProvider;
+import org.testng.annotations.Test;
 
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
-import java.util.stream.Stream;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
-import static org.junit.jupiter.params.provider.Arguments.arguments;
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertNotNull;
 
 /**
  * Live test for the table-read paths. Runs the same schema / find-all / find-by-key assertions against
  * BOTH implementations: the legacy RFC_GET_TABLE_ENTRIES (positional col:len:KEY config) and the
  * RFC_READ_TABLE path (self-describing config). Requires a real SAP system, driven by a
  * {@code test.properties} on the test classpath (see {@code test.properties.example}); when that file is
- * absent the whole test is skipped (JUnit assumptions), so it stays green without a SAP system.
+ * absent the whole test is skipped, so it stays green without a SAP system.
  */
 public class SapReadTableLiveTest {
 
@@ -57,17 +53,19 @@ public class SapReadTableLiveTest {
     private static boolean sapReachable;
 
     /** The two table-read implementations, each with table definitions in the form it expects. */
-    static Stream<Arguments> tableReadModes() {
-        return Stream.of(
-                arguments("RFC_GET_TABLE_ENTRIES",
+    @DataProvider
+    public static Object[][] tableReadModes() {
+        return new Object[][] {
+                {"RFC_GET_TABLE_ENTRIES",
                         "AGR_DEFINE as ACTIVITYGROUP=MANDT:3:IGNORE,AGR_NAME:30:KEY,PARENT_AGR:30"
-                                + ";USGRP as GROUP=MANDT:3:IGNORE,USERGROUP:12:KEY"),
-                arguments("RFC_READ_TABLE",
-                        "AGR_DEFINE as ACTIVITYGROUP;USGRP as GROUP"));
+                                + ";USGRP as GROUP=MANDT:3:IGNORE,USERGROUP:12:KEY"},
+                {"RFC_READ_TABLE",
+                        "AGR_DEFINE as ACTIVITYGROUP;USGRP as GROUP"}
+        };
     }
 
-    @BeforeAll
-    static void loadProps() throws Exception {
+    @BeforeClass
+    public void loadProps() throws Exception {
         props = load(CONFIG_FILE);
         if (props == null) {
             LOG.info("{0} not found on the test classpath - live SAP tests will be skipped", CONFIG_FILE);
@@ -95,8 +93,7 @@ public class SapReadTableLiveTest {
      * real key via find-all and looks it up, expecting exactly that one row - the data-independent
      * counterpart to TestClient.testFindOneActivityGroups.
      */
-    @ParameterizedTest(name = "{0}")
-    @MethodSource("tableReadModes")
+    @Test(dataProvider = "tableReadModes")
     public void tableReadWorks(String tableReadFunction, String tables) {
         assumeTrue(props != null && sapReachable, "live SAP system not available - skipping");
 
@@ -135,9 +132,9 @@ public class SapReadTableLiveTest {
                     return true;
                 }, new OperationOptionsBuilder().build());
 
-                assertEquals(1, byKey.size(),
+                assertEquals(byKey.size(), 1,
                         tableReadFunction + ": find-by-key '" + uid + "' on " + alias + " must return exactly one row");
-                assertEquals(uid, byKey.get(0).getUid().getUidValue(),
+                assertEquals(byKey.get(0).getUid().getUidValue(), uid,
                         tableReadFunction + ": find-by-key returned the wrong row");
                 LOG.info("{0} / {1}: find-by-key '{2}' returned exactly one row", tableReadFunction, alias, uid);
             }
@@ -178,10 +175,16 @@ public class SapReadTableLiveTest {
         assumeTrue(trickyWhere.length() > 72, "tricky WHERE is not long enough to force OPTIONS wrapping");
 
         List<String> result = findUids(tableDef + " WHERE " + trickyWhere);
-        assertEquals(List.of(v), result,
+        assertEquals(result, List.of(v),
                 "a long WHERE with spaced, quoted IN-list entries must return exactly the discovered key '"
                         + v + "' - the splitter must not cut a token or split inside a quote");
         LOG.info("WHERE splitting preserved quoted spaces: tricky query returned exactly '{0}'", v);
+    }
+
+    private static void assumeTrue(boolean condition, String message) {
+        if (!condition) {
+            throw new SkipException(message);
+        }
     }
 
     /** find-all over a single RFC_READ_TABLE table definition, returning up to {@link #MAX_ROWS} uids. */
