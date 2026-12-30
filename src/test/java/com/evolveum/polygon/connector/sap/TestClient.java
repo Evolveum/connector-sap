@@ -92,6 +92,9 @@ public class TestClient {
     }
 
     private static void setUp(String fileName) throws Exception {
+        if (TestClient.class.getClassLoader().getResource(fileName) == null) {
+            throw new SkipException(fileName + " not found on the test classpath - skipping live SAP tests");
+        }
         LOG.info("reading configuration from file: "+fileName);
         sapConfiguration = readSapConfigurationFromFile(fileName);
 
